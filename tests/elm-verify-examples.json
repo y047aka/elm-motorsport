@@ -1,0 +1,10 @@
+{
+  "tests": [
+    "Motorsport.Driver",
+    "NonEmpty",
+    "PersonName",
+    "PersonName.Format",
+    "PersonName.Parse",
+    "./README.md"
+  ]
+}

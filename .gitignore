@@ -1,0 +1,6 @@
+elm-stuff/
+.DS_Store
+*.log
+
+# elm-verify-examples generated files
+VerifyExamples
