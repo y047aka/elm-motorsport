@@ -1,11 +1,12 @@
 {
     "type": "package",
     "name": "y047aka/elm-motorsport",
-    "summary": "A driver: a person's name, the shape it has, and the ways the sport writes it",
+    "summary": "A driver: the ways the sport writes a name, and where a car stands in the race",
     "license": "MIT",
     "version": "1.0.0",
     "exposed-modules": [
-        "Motorsport.Driver"
+        "Motorsport.Driver",
+        "Motorsport.Status"
     ],
     "elm-version": "0.19.1 <= v < 0.20.0",
     "dependencies": {
