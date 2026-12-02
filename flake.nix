@@ -13,6 +13,7 @@
           elm
           elm-format
           elm-json
+          elm-review
           elm-test
           elm-verify-examples
         ];
@@ -59,6 +60,11 @@
           # registered package name. This is the part of that check that runs earlier:
           # with no module named, `elm make` builds all of a package's exposed modules and
           # `--docs` writes theirs; name a module and it writes none.
+          # `review/` is the elm-review configuration, the same rule set as the analysis
+          # repository's `package/review`. It reads `src/` only: the generated doc tests
+          # are not this project's code, and the hand-written tests are not reviewed there.
+          review = app "review" "elm-review src" "Run elm-review over src/";
+
           docs = app "docs" "mkdir -p elm-stuff && elm make --docs=elm-stuff/docs.json" "Compile every exposed module and write its docs (the publish check that does not need a tag)";
           publish = app "publish" "elm publish" "Publish to the Elm package manager; it asks first, and the first release must be 1.0.0";
         };

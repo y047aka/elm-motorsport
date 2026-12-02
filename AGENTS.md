@@ -83,6 +83,7 @@ All commands run through the Nix flake; `nix flake show apps` lists everything.
 | `nix run .#test` | `elm-verify-examples` then `elm-test` (95 tests: 43 written here and 52 doc examples, the README among them, all written fresh from the comments) |
 | `nix run .#format` | `elm-format --yes` over `src/` and the hand-written tests |
 | `nix run .#format-check` | `elm-format --validate` over `src/` and the hand-written tests, what CI gates |
+| `nix run .#review` | `elm-review src` with the rules in `review/`, the same set as the analysis repository's `package/review` |
 | `nix run .#docs` | compile every exposed module and write `elm-stuff/docs.json` |
 | `nix run .#publish` | publish, after it asks |
 
