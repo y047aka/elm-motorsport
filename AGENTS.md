@@ -87,7 +87,7 @@ All commands run through the Nix flake; `nix flake show apps` lists everything.
 | `nix run .#docs` | compile every exposed module and write `elm-stuff/docs.json` |
 | `nix run .#publish` | publish, after it asks |
 
-CI (`test.yml`) runs `nix flake check`, `.#format-check`, `.#test`, then `.#docs`. There is no
+CI (`test.yml`) runs `nix flake check`, `.#format-check`, `.#review`, `.#test`, then `.#docs`. There is no
 doc-test diff to gate on: the generated tests are gitignored, so the comments are read as they
 stand at the commit under test.
 

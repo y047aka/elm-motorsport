@@ -29,6 +29,8 @@ jobs:
         run: nix flake check
       - name: Format
         run: nix run .#format-check
+      - name: Review
+        run: nix run .#review
       - name: Test
         run: nix run .#test
       # `elm publish` refuses a module whose docs are incomplete, and it will not run
