@@ -4,8 +4,8 @@ The driver half of `elm-motorsport-analysis`, extracted: a `Driver`, the `Person
 built from, and the three ways its name is written. The analysis repository does not
 reference this one yet. `PersonName`, `PersonName.Format`, `PersonName.Parse` and `NonEmpty` are
 byte-identical to it, so a change to one of those says which copy moves; `Motorsport/Driver.elm`
-has already diverged — `fromName` is unexposed here and `fromUppercasedSurname` is the entry
-point — and a change to it is this repository's own.
+has already diverged — there is no `fromName` here, and `fromString` is the only entry point —
+and a change to it is this repository's own.
 
 ## Where the boundary is
 
@@ -24,9 +24,12 @@ point — and a change to it is this repository's own.
   `PersonName`, so it cannot depend on the shape a name has — only on whether a string names a
   driver, and on the three ways that name is written. `PersonName`, `PersonName.Format`,
   `PersonName.Parse` and `NonEmpty` are implementation, and their own repository is a later move.
-- The case rule that reads a surname is therefore not a published promise; `fromUppercasedSurname :
+- The case rule that reads a surname is therefore not a published promise; `fromString :
   String -> Maybe Driver` is. Every exception the rule grows (`PJ HYETT`, a word of digits alone)
-  and every new rule — a particle dictionary, an accent fold — is behind that signature.
+  and every new rule — a particle dictionary, an accent fold — is behind that signature. That is
+  why the public name says only that the input is a string: a name that described the rule
+  (`fromUppercasedSurname`) would stop being true the first time the rule changed. The feed's
+  convention lives in the doc comment.
 - Everything the sport would call a different word is upstream: a class, a stint, a car, a lap.
 
 ## Facts about this stack already paid for; do not re-derive them
@@ -66,8 +69,8 @@ point — and a change to it is this repository's own.
   grapheme: a decomposed `é` loses its combining mark. `PersonNameFormatTest` pins it.
 - `List.Extra.splitWhen` answers `Nothing` when the predicate never holds, which is why
   `PersonName.Parse.fromUppercasedSurname` has a `Just ([], _)` branch and a `Nothing` branch
-  that both fall through to `atLastWord`. `Motorsport.Driver.fromUppercasedSurname` is the public
-  wrapper over it — the two share a name, and only one of them is a promise.
+  that both fall through to `atLastWord`. `Motorsport.Driver.fromString` is the public
+  wrapper over it — the internal name describes the rule, the public one only the input.
 - `String.words` splits on any Unicode whitespace and drops runs, so a BOM'd or tab-separated
   feed cell needs no extra trimming before the parse. `PersonName.fromParts` trims each word
   again and drops the ones left blank.

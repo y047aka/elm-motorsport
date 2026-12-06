@@ -7,19 +7,19 @@ Extracted from [`elm-motorsport-analysis`](https://github.com/y047aka/elm-motors
 ```elm
 import Motorsport.Driver as Driver exposing (Driver)
 
-Driver.fromUppercasedSurname "Kamui KOBAYASHI" |> Maybe.map Driver.initialsAndSurname
+Driver.fromString "Kamui KOBAYASHI" |> Maybe.map Driver.initialsAndSurname
 --> Just "K.KOBAYASHI"
 
-Driver.fromUppercasedSurname "Jose Maria LOPEZ" |> Maybe.map Driver.fullName
+Driver.fromString "Jose Maria LOPEZ" |> Maybe.map Driver.fullName
 --> Just "Jose Maria LOPEZ"
 
-Driver.fromUppercasedSurname "Jose Maria LOPEZ" |> Maybe.map Driver.surnameOnly
+Driver.fromString "Jose Maria LOPEZ" |> Maybe.map Driver.surnameOnly
 --> Just "LOPEZ"
 
-Driver.fromUppercasedSurname "Kelvin VAN DER LINDE" |> Maybe.map Driver.surnameOnly
+Driver.fromString "Kelvin VAN DER LINDE" |> Maybe.map Driver.surnameOnly
 --> Just "VAN DER LINDE"
 
-Driver.fromUppercasedSurname ""
+Driver.fromString ""
 --> Nothing
 ```
 
@@ -27,7 +27,7 @@ Driver.fromUppercasedSurname ""
 
 **A driver is their name as written.** Two drivers are the same when their names are, and `==` is the whole of that identity — no predicate is exported for it. So one person spelled two ways is two drivers: the timing files hold both `Antonio FELIX DA COSTA` and `António FÉLIX DA COSTA`, and nothing here folds them together.
 
-**The name is read by case, not by word position.** `Driver.fromUppercasedSurname "Kelvin VAN DER LINDE"` puts three words in the surname and one in the given name, which is what a compound surname needs; `PJ HYETT` has no lowercase word to split on, so the last word becomes the surname. Where no word is uppercase the last word is the surname too, so `Kelvin Van Der Linde` reads as the given names `Kelvin Van Der` and the surname `Linde`: a compound surname survives only when the feed uppercases it. The three spellings then uppercase whatever the surname is, so that name is written `Kelvin Van Der LINDE`, not `Kelvin VAN DER LINDE`.
+**The name is read by case, not by word position.** `Driver.fromString "Kelvin VAN DER LINDE"` puts three words in the surname and one in the given name, which is what a compound surname needs; `PJ HYETT` has no lowercase word to split on, so the last word becomes the surname. Where no word is uppercase the last word is the surname too, so `Kelvin Van Der Linde` reads as the given names `Kelvin Van Der` and the surname `Linde`: a compound surname survives only when the feed uppercases it. The three spellings then uppercase whatever the surname is, so that name is written `Kelvin Van Der LINDE`, not `Kelvin VAN DER LINDE`.
 
 A part the name does not have takes its separator with it, so a name never starts or ends with one: `surnameOnly` on `Kamui KOBAYASHI` is `KOBAYASHI`, and `initialsAndSurname` on a name with no given name is the surname alone.
 

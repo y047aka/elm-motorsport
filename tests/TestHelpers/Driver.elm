@@ -13,7 +13,7 @@ import Motorsport.Driver as Driver exposing (Driver)
 -}
 driverNamed : String -> Driver
 driverNamed fullName =
-    case Driver.fromUppercasedSurname fullName of
+    case Driver.fromString fullName of
         Just driver ->
             driver
 
