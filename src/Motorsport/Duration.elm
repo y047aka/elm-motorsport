@@ -141,7 +141,8 @@ minimum =
     List.map inMilliseconds >> List.minimum >> Maybe.map milliseconds
 
 
-{-| Which of two durations is the longer.
+{-| How two durations compare, in the order they are given: `compare a b`
+answers whether `a` is shorter than, equal to, or longer than `b`.
 
     Motorsport.Duration.compare (milliseconds 1000) (milliseconds 2500)
     --> LT
@@ -163,20 +164,8 @@ is made to be piped into: `x |> lessThan y` reads `x < y`.
 
 -}
 lessThan : Duration -> Duration -> Bool
-lessThan (Duration (Milliseconds y)) (Duration (Milliseconds x)) =
-    x < y
-
-
-{-| Whether a duration is longer than the one given first: `x |> greaterThan y`
-reads `x > y`, the order [`lessThan`](#lessThan) takes.
-
-    milliseconds 2500 |> greaterThan (milliseconds 1000)
-    --> True
-
--}
-greaterThan : Duration -> Duration -> Bool
-greaterThan (Duration (Milliseconds y)) (Duration (Milliseconds x)) =
-    x > y
+lessThan bound value =
+    compare value bound == LT
 
 
 {-| `x |> lessThanOrEqualTo y` reads `x <= y`, the order [`lessThan`](#lessThan)
@@ -187,8 +176,20 @@ takes.
 
 -}
 lessThanOrEqualTo : Duration -> Duration -> Bool
-lessThanOrEqualTo (Duration (Milliseconds y)) (Duration (Milliseconds x)) =
-    x <= y
+lessThanOrEqualTo bound value =
+    compare value bound /= GT
+
+
+{-| Whether a duration is longer than the one given first: `x |> greaterThan y`
+reads `x > y`, the order [`lessThan`](#lessThan) takes.
+
+    milliseconds 2500 |> greaterThan (milliseconds 1000)
+    --> True
+
+-}
+greaterThan : Duration -> Duration -> Bool
+greaterThan bound value =
+    compare value bound == GT
 
 
 {-|
@@ -216,29 +217,20 @@ carries a single leading sign rather than one per part:
 
 -}
 toString : Duration -> String
-toString =
-    inMilliseconds >> toStringMilliseconds
+toString duration =
+    withSign (inMilliseconds duration) fullSpelling
 
 
-toStringMilliseconds : Int -> String
-toStringMilliseconds ms =
+{-| The spelling of a non-negative count of milliseconds, with a single leading
+sign where the count was negative.
+-}
+withSign : Int -> (Int -> String) -> String
+withSign ms spelling =
     if ms < 0 then
-        "-" ++ toStringNonNegativeMilliseconds (Basics.abs ms)
+        "-" ++ spelling (Basics.abs ms)
 
     else
-        toStringNonNegativeMilliseconds ms
-
-
-toStringNonNegativeMilliseconds : Int -> String
-toStringNonNegativeMilliseconds ms =
-    if ms < (60 * 1000) then
-        toStringInSeconds ms
-
-    else if ms < (60 * 60 * 1000) then
-        toStringInMinutes ms
-
-    else
-        toStringInHours ms
+        spelling ms
 
 
 {-| The same spelling as [`toString`](#toString), stopped at whole seconds.
@@ -254,47 +246,8 @@ toStringNonNegativeMilliseconds ms =
 
 -}
 toStringToSeconds : Duration -> String
-toStringToSeconds =
-    inMilliseconds >> toStringSecondsMilliseconds
-
-
-toStringSecondsMilliseconds : Int -> String
-toStringSecondsMilliseconds ms =
-    if ms < 0 then
-        "-" ++ toStringNonNegativeSeconds (Basics.abs ms)
-
-    else
-        toStringNonNegativeSeconds ms
-
-
-toStringNonNegativeSeconds : Int -> String
-toStringNonNegativeSeconds ms =
-    let
-        seconds =
-            ms // 1000
-    in
-    if seconds < 60 then
-        String.fromInt seconds
-
-    else if seconds < 3600 then
-        String.join ":"
-            [ String.fromInt (seconds // 60)
-            , remainderBy 60 seconds
-                |> String.fromInt
-                |> String.padLeft 2 '0'
-            ]
-
-    else
-        String.join ":"
-            [ seconds // 3600 |> String.fromInt
-            , remainderBy 3600 seconds
-                // 60
-                |> String.fromInt
-                |> String.padLeft 2 '0'
-            , remainderBy 60 seconds
-                |> String.fromInt
-                |> String.padLeft 2 '0'
-            ]
+toStringToSeconds duration =
+    withSign (inMilliseconds duration) secondsSpelling
 
 
 {-| The same spelling as [`toStringToSeconds`](#toStringToSeconds), carried one
@@ -317,78 +270,90 @@ tenth it has yet to reach.
 toStringToTenths : Duration -> String
 toStringToTenths duration =
     let
-        ms =
-            inMilliseconds duration
-
         tenths =
-            remainderBy 1000 (Basics.abs ms) // 100 |> String.fromInt
+            remainderBy 1000 (Basics.abs (inMilliseconds duration))
+                // 100
+                |> String.fromInt
     in
     toStringToSeconds duration ++ "." ++ tenths
 
 
-toStringInSeconds : Int -> String
-toStringInSeconds milliseconds_ =
+{-| A non-negative count of milliseconds, broken into the parts the spellings
+write. Each spelling reads only the parts it shows.
+-}
+type alias Parts =
+    { hours : Int
+    , minutes : Int
+    , seconds : Int
+    , millis : Int
+    }
+
+
+parts : Int -> Parts
+parts ms =
+    { hours = ms // 3600000
+    , minutes = remainderBy 3600000 ms // 60000
+    , seconds = remainderBy 60000 ms // 1000
+    , millis = remainderBy 1000 ms
+    }
+
+
+{-| The full spelling, milliseconds and all: `s.mmm` under a minute, `m:ss.mmm`
+under an hour, `h:mm:ss.mmm` beyond it.
+-}
+fullSpelling : Int -> String
+fullSpelling ms =
     let
-        s =
-            (milliseconds_ // 1000)
-                |> String.fromInt
-
-        ms =
-            remainderBy 1000 milliseconds_
-                |> String.fromInt
-                |> String.padLeft 3 '0'
+        { hours, minutes, seconds, millis } =
+            parts ms
     in
-    s ++ "." ++ ms
+    if hours > 0 then
+        String.join ":" [ String.fromInt hours, pad2 minutes, pad2 seconds ++ "." ++ pad3 millis ]
+
+    else if minutes > 0 then
+        String.join ":" [ String.fromInt minutes, pad2 seconds ++ "." ++ pad3 millis ]
+
+    else
+        String.fromInt seconds ++ "." ++ pad3 millis
 
 
-toStringInMinutes : Int -> String
-toStringInMinutes milliseconds_ =
+{-| The spelling stopped at whole seconds, milliseconds dropped.
+-}
+secondsSpelling : Int -> String
+secondsSpelling ms =
     let
-        m =
-            (milliseconds_ // (60 * 1000))
-                |> String.fromInt
-
-        s =
-            (remainderBy (60 * 1000) milliseconds_ // 1000)
-                |> String.fromInt
-                |> String.padLeft 2 '0'
-
-        ms =
-            remainderBy 1000 milliseconds_
-                |> String.fromInt
-                |> String.padLeft 3 '0'
+        { hours, minutes, seconds } =
+            parts ms
     in
-    String.join ":" [ m, s ++ "." ++ ms ]
+    if hours > 0 then
+        String.join ":" [ String.fromInt hours, pad2 minutes, pad2 seconds ]
+
+    else if minutes > 0 then
+        String.join ":" [ String.fromInt minutes, pad2 seconds ]
+
+    else
+        String.fromInt seconds
 
 
-toStringInHours : Int -> String
-toStringInHours milliseconds_ =
-    let
-        h =
-            (milliseconds_ // (60 * 60 * 1000))
-                |> String.fromInt
+pad2 : Int -> String
+pad2 n =
+    String.fromInt n |> String.padLeft 2 '0'
 
-        m =
-            (remainderBy (60 * 60 * 1000) milliseconds_ // (60 * 1000))
-                |> String.fromInt
-                |> String.padLeft 2 '0'
 
-        s =
-            (remainderBy (60 * 1000) milliseconds_ // 1000)
-                |> String.fromInt
-                |> String.padLeft 2 '0'
-
-        ms =
-            remainderBy 1000 milliseconds_
-                |> String.fromInt
-                |> String.padLeft 3 '0'
-    in
-    String.join ":" [ h, m, s ++ "." ++ ms ]
+pad3 : Int -> String
+pad3 n =
+    String.fromInt n |> String.padLeft 3 '0'
 
 
 {-| Read a duration back off the wire, spelled the way [`toString`](#toString)
 writes it. Times arrive with three decimal places, so the fractional part is
 already a count of milliseconds.
+
+The minutes and seconds are range-checked, so a spelling `toString` would
+never write -- `1:90.000`, say -- is `Nothing` rather than a longer time.
+Only the fraction is read leniently: shorter than three digits it is padded
+out, longer than three it is cut to three, and a whole number of seconds
+reads as milliseconds.
 
     fromString "0.000"
     --> Just (milliseconds 0)
@@ -421,24 +386,51 @@ fromString str =
 fromPositiveMilliseconds : String -> Maybe Int
 fromPositiveMilliseconds str =
     let
+        -- Minutes and seconds are range-checked: a component `toString`
+        -- would never write is not a duration, however it sums.
+        underSixty : String -> Maybe Int
+        underSixty component =
+            String.toInt component
+                |> Maybe.andThen
+                    (\n ->
+                        if n >= 0 && n < 60 then
+                            Just n
+
+                        else
+                            Nothing
+                    )
+
         fromHours h =
-            String.toInt h |> Maybe.map ((*) 3600000)
+            String.toInt h
+                |> Maybe.andThen
+                    (\n ->
+                        if n >= 0 then
+                            Just (n * 3600000)
+
+                        else
+                            Nothing
+                    )
 
         fromMinutes m =
-            String.toInt m |> Maybe.map ((*) 60000)
+            underSixty m |> Maybe.map ((*) 60000)
 
         -- A fraction shorter than three digits is padded out; a longer one is
-        -- not read. Read as digits rather than through `String.toFloat`, which
-        -- cannot hold a millisecond exactly.
+        -- cut to three. Read as digits rather than through `String.toFloat`,
+        -- which cannot hold a millisecond exactly.
         fromSeconds s =
             case String.split "." s of
                 [ wholeSeconds, fraction ] ->
                     Maybe.map2 (\seconds ms -> (seconds * 1000) + ms)
-                        (String.toInt wholeSeconds)
-                        (fraction |> String.padRight 3 '0' |> String.left 3 |> String.toInt)
+                        (underSixty wholeSeconds)
+                        (if String.isEmpty fraction || not (String.all Char.isDigit fraction) then
+                            Nothing
+
+                         else
+                            fraction |> String.padRight 3 '0' |> String.left 3 |> String.toInt
+                        )
 
                 [ wholeSeconds ] ->
-                    String.toInt wholeSeconds |> Maybe.map ((*) 1000)
+                    underSixty wholeSeconds |> Maybe.map ((*) 1000)
 
                 _ ->
                     Nothing

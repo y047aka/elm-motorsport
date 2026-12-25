@@ -74,6 +74,14 @@ suite =
                         , \_ -> Expect.equal Nothing (Duration.fromString "fast")
                         ]
                         ()
+            , test "minutes and seconds past 59 are Nothing, not a longer time" <|
+                \_ ->
+                    Expect.all
+                        [ \_ -> Expect.equal Nothing (Duration.fromString "1:90.000")
+                        , \_ -> Expect.equal Nothing (Duration.fromString "90.000")
+                        , \_ -> Expect.equal Nothing (Duration.fromString "1:-30.000")
+                        ]
+                        ()
             , test "toStringToTenths truncates, it does not round" <|
                 \_ ->
                     Expect.equal "4.3" (Duration.toStringToTenths (Duration.milliseconds 4399))

@@ -9,7 +9,12 @@ and `fromString` is the only entry point — and a change to it is this reposito
 `Motorsport/Duration.elm` has diverged too, deliberately: it is the settled part of the
 analysis module only (see below), and its `Duration` is held behind an unexposed `Milliseconds`
 type, where the analysis copy's `type Duration = Duration Int` lets a caller construct one
-directly.
+directly. One more divergence, taken while the package is still unpublished at `1.0.0`:
+`fromString` range-checks its minutes and seconds, where the analysis copy sums them unchecked.
+That is cheap now and would be a major after publish. The upstream asymmetry is deliberately
+left as it is for the same reason in reverse: `maximum` and `greaterThanOrEqualTo` are not
+provided until the analysis repository needs them, so the first release carries no function
+nobody calls yet.
 
 ## Where the boundary is
 
@@ -103,7 +108,7 @@ All commands run through the Nix flake; `nix flake show apps` lists everything.
 
 | Command | Purpose |
 | --- | --- |
-| `nix run .#test` | `elm-verify-examples` then `elm-test` (139 tests, the README among them, all written fresh from the comments) |
+| `nix run .#test` | `elm-verify-examples` then `elm-test` (140 tests, the README among them, all written fresh from the comments) |
 | `nix run .#format` | `elm-format --yes` over `src/` and the hand-written tests |
 | `nix run .#format-check` | `elm-format --validate` over `src/` and the hand-written tests, what CI gates |
 | `nix run .#review` | `elm-review src` with the rules in `review/`, the same set as the analysis repository's `package/review` |
@@ -123,6 +128,7 @@ stand at the commit under test.
   surname is one word whatever words the name has for it, and a part the name does not have
   takes its separator with it.
 - `tests/DurationTest.elm` holds the duration's round-trip (`toString` then `fromString`, fuzzed
-  over ±99,999,999 ms) and the edges the doc examples do not: empty `sum`/`minimum`, a negative
-  `subtract`, the pipe order of `lessThan`/`greaterThan`, and the spellings `fromString` refuses.
+  over ±99,999,999 ms) and the edges the doc examples do not: empty `sum`/`minimum`, a
+  negative `subtract`, the pipe order of `lessThan`/`greaterThan`, and the
+  spellings `fromString` refuses, including minutes and seconds past 59.
 - The doc comments in `src/` are the specification, and `nix run .#test` runs them.
