@@ -1,8 +1,8 @@
 # elm-motorsport
 
-A driver, and the ways their name is written.
+A driver, and the ways their name is written; and a duration, and the ways it is timed.
 
-Extracted from [`elm-motorsport-analysis`](https://github.com/y047aka/elm-motorsport-analysis). What came across is the part of `Motorsport.Driver` that the timing data forces, rather than the part a screen picks.
+Extracted from [`elm-motorsport-analysis`](https://github.com/y047aka/elm-motorsport-analysis). What came across is the part of `Motorsport.Driver` that the timing data forces, rather than the part a screen picks, and of `Motorsport.Duration` the part whose shape does not depend on a series: an integer of milliseconds, how it is added and compared, and how it is spelled.
 
 ```elm
 import Motorsport.Driver as Driver exposing (Driver)
@@ -21,6 +21,19 @@ Driver.fromString "Kelvin VAN DER LINDE" |> Maybe.map Driver.surnameOnly
 
 Driver.fromString ""
 --> Nothing
+```
+
+```elm
+import Motorsport.Duration as Duration exposing (Duration)
+
+Duration.toString (Duration.milliseconds 414321)
+--> "6:54.321"
+
+Duration.fromString "7:06:54.321" |> Maybe.map Duration.inMilliseconds
+--> Just 25614321
+
+Duration.add (Duration.milliseconds 1000) (Duration.milliseconds 2500)
+--> Duration.milliseconds 3500
 ```
 
 ## The two things a caller relies on
@@ -46,12 +59,14 @@ elm install y047aka/elm-motorsport
 - **`Decode.Driver.decoder`**, which reads a driver out of a feed string. A feed is one publisher's file shape, and its reading stays with the app that decodes it.
 - **Any name that is not a person's**: teams, manufacturers, car numbers.
 
-`PersonName`, `PersonName.Format`, `PersonName.Parse` and `NonEmpty` are in the repository and exposed to no one: `Motorsport.Driver` is the package's only public module. A caller cannot hold a `PersonName`, so it cannot depend on the shape a name has — only on whether a string names a driver, and on the three ways that name is written.
+`PersonName`, `PersonName.Format`, `PersonName.Parse` and `NonEmpty` are in the repository and exposed to no one: the public modules are `Motorsport.Driver` and `Motorsport.Duration`. A caller cannot hold a `PersonName`, so it cannot depend on the shape a name has — only on whether a string names a driver, and on the three ways that name is written. A `Duration` is likewise held behind a type no caller can construct: `milliseconds` and `inMilliseconds` are the only way across.
 
 That is what keeps the version numbers small. Elm derives a release's magnitude from the diff of the
-public API, and the public API here is one opaque type and four functions: a new knob on how a
+public API, and the public API here is two opaque types and their functions: a new knob on how a
 name is formatted, a new exception in how one is read, a new part of the name — none of them
 touches a signature, so none of them is a major change.
+
+`Motorsport.Status` is not here yet. The analysis repository is still reshaping its series support beyond the WEC, so the set of states a car can be in may still move; the duration's shape does not depend on a series, which is why it came first, and only the settled part of it — the representation, the arithmetic, and the spelling — has come so far. The `Float` helpers that leave a duration for a ratio or a scaled span stay upstream until their edges are settled.
 
 ## Commands
 

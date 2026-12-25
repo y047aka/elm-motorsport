@@ -1,6 +1,7 @@
 {
   "tests": [
     "Motorsport.Driver",
+    "Motorsport.Duration",
     "NonEmpty",
     "PersonName",
     "PersonName.Format",
